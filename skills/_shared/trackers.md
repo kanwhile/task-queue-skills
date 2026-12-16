@@ -2,7 +2,7 @@
 
 ทุกสกิลในชุดนี้คุยกับบอร์ดผ่าน 5 การกระทำ: **อ่านคิว · อ่านการ์ด · เปลี่ยนสถานะ · เขียนกลับ · หา PR** · ค่าเฉพาะมาจากหัวข้อ `tracker` และ `สถานะ` ใน `.claude/task-queue.md`
 
-**ref ของการ์ด** = สิ่งที่ส่งต่อระหว่างสกิลและใช้ตั้งชื่อ: `notion` = URL ของหน้า · GitHub ทั้งสองแบบ = `#<เลข issue>` · **เลขของการ์ด** (ใช้ตั้งชื่อ worktree/agent/branch) = เลข issue ถ้ามี ไม่มีก็ 8 ตัวท้ายของ id หน้า Notion
+**ref ของการ์ด** = สิ่งที่ส่งต่อระหว่างสกิลและใช้ตั้งชื่อ: `notion` = URL ของหน้า · GitHub ทั้งสองแบบ = `#<เลข issue>` · `devboard` = `<รหัสระบบ>-<n>` · **เลขของการ์ด** (ใช้ตั้งชื่อ worktree/agent/branch) = เลข issue ถ้ามี ไม่มีก็ 8 ตัวท้ายของ id หน้า Notion · `devboard` = `<n>`
 `<repo>` = `owner/name` จาก `gh repo view --json nameWithOwner -q .nameWithOwner` ของ checkout ปัจจุบัน
 
 ## notion
@@ -38,6 +38,22 @@
 - **เขียนกลับ**: เหมือน github-project
 - **หา PR**: linked PR ของ issue (ด้านล่าง)
 
+## devboard
+
+บอร์ด Dev Command Center ที่รันในเครื่อง (`devboard`) · คุยผ่าน MCP ของบอร์ด ไม่ใช้ `gh` กับการ์ด (ยังใช้ `gh` กับ PR)
+ค่าใน `tracker`: `mcp: <ชื่อ MCP server>` (ไม่มี = `devboard` ชื่อที่ `devboard connect` ตั้ง) · `project: <รหัสระบบ เช่น INV-POS>` · `repo: <owner/name>` (ไม่มี = repo ปัจจุบัน ใช้กับ `gh pr`) · ชื่อใน `สถานะ` ตรงกับสถานะ Ticket เลย: `queued` · `in-progress` · `in-review` · `unclear`
+
+- **tool**: เรียก tool ชื่อด้านล่างของ MCP server `<mcp>` (Claude Code เห็นเป็น `mcp__<mcp>__<tool>` · OpenCode `<mcp>_<tool>`) · ผลอยู่ใน `structuredContent` · ผิดพลาดได้ `isError` กับ `{ error: { kind, message } }` (`invalid` · `not-found` · `conflict` · `forbidden`) · ไม่เห็น tool ของ `<mcp>` เลย = ยังไม่ได้ต่อบอร์ด หยุดแล้วบอกเจ้าของให้รัน `devboard connect claude-code` (หรือ `opencode`)
+- **ref ของการ์ด** = ref ของ Ticket `<รหัสระบบ>-<n>` เช่น `INV-POS-12` · **เลขของการ์ด** = `<n>` ตัวเลขหลังขีดตัวสุดท้าย (`task-12`) · หา `task.md` ด้วย `grep -lw "<ref>"` (`-w` กัน `INV-POS-1` ไปเจอ `INV-POS-12`)
+- **อ่านคิว**: `list_cards({ status: "queued", project: "<project>" })` → `{ cards }` เรียง priority แล้วลำดับที่เจ้าของอนุมัติแล้ว และ**ตัดใบที่ถูก Blocked by ออกให้แล้ว** ใบแรก = ใบที่หยิบ · การ์ดสถานะอื่น (เช่น in-review): เปลี่ยน `status`
+- **อ่านการ์ด**: `get_card({ ref })` → `{ card, project: { code, name, repo, nextFocus }, blockedBy: [{ ref, title, status }] }` · `card` มี `title` `detail` `ac` (Acceptance Criteria เป็นรายการ) `priority` `sections` (หัวข้อที่เขียนกลับไว้ เก่าสุดก่อน) `pr` `quotaStop`
+- **เปลี่ยนสถานะ**: `set_card_status({ ref, status })` · บอร์ดบังคับทางเดิน: `queued → in-progress` (ถูกบล็อก = `conflict`) · `in-progress → in-review | unclear` · `unclear → in-review` · ค่าเดิมซ้ำ = ไม่ทำอะไร · ทางอื่น `conflict` · `done` ไม่ต้องตั้งเอง: เจ้าของอนุมัติ todo "รีวิวและ merge PR" บนบอร์ดแล้วการ์ดเป็น `done`
+- **เขียนกลับ**: `append_card_section({ ref, heading: "## <หัวข้อ>", body })` · `## คำถาม` / `## รอเจ้าของตัดสิน` กลายเป็น todo ตัดสินใจของเจ้าของ (ตัวเลือกจากบรรทัด `ก. …` `ข. …` · บรรทัดที่มีคำว่า แนะนำ = ตัวที่แนะนำ) และการ์ดที่ `in-progress` เป็น `unclear` เอง (ตั้ง `unclear` ซ้ำได้ไม่เสียหาย) · เจ้าของตอบแล้วคำตอบเขียนกลับใต้ `## คำตอบเจ้าของ` และการ์ดกลับเป็น `queued` · `## หยุดเพราะโควตา` ติดธง `card.quotaStop` สถานะคงเดิม · **ลิงก์ PR** ไม่เขียนเป็นข้อความ แต่ผูกด้วย `set_card_pr({ ref, number, state: "OPEN", url })` (หลังแก้รอบรีวิวยิงซ้ำด้วย `OPEN` = ขอเจ้าของรีวิวใหม่)
+- **หา PR**: `get_card_pr({ ref })` → `{ ref, status, pr: { number, state, url } | null }` · `pr.state` เป็นค่าที่บอร์ดจดไว้ สุขภาพจริงดูด้วย `gh pr view` (ด้านล่าง) ใน `<repo>`
+- **issue**: ไม่มี · ไม่เปิด GitHub issue · PR ไม่ต้องมี `Closes #` แต่ใส่ ref ของการ์ดในชื่อหรือเนื้อ PR · Blocked by อยู่ที่ `blockedBy` ของ `get_card` (คิวกรองให้แล้ว)
+- **รายงานความคืบหน้า** (ไม่บังคับ บอร์ดแสดงในแท็บคิว): `report_card({ ref, branch?, worktree?, tab?, model?, step? })` · `step` หนึ่งใน `worktree · tdd · code · verify · open-pr · self-review · ci`
+- **หยุดเพราะโควตา** (run-task-queue ข้อ 11): `get_card` แล้วดู `card.quotaStop` ไม่เป็น `null` หรือมี `sections[].heading == "หยุดเพราะโควตา"`
+
 ## ใช้ร่วมกันทุก kind ที่มี issue
 
 **linked PR ของ issue** (PR ที่มี `Closes #n`):
@@ -63,4 +79,5 @@ gh pr view <n> -R <repo> --json state,url,headRefName,headRefOid,mergeStateStatu
   issue ที่มีอยู่ก่อนผูก repo **ไม่เข้า Project เอง** (workflow "Auto-add" ของ Project กรองตาม repo ที่ตั้งไว้ใน UI): เพิ่มด้วย `gh project item-add <number> --owner <owner> --url <URL ของ issue>` ทุก issue ที่เปิดอยู่ แล้วบอกเจ้าของให้ตั้ง Auto-add ให้ครอบ repo นี้ด้วย · item ที่เพิ่มใหม่ Status เป็นค่าว่าง ให้ตั้ง `Todo` ด้วย item-edit
   ⛔ ห้ามใช้ `updateProjectV2Field` กับ `singleSelectOptions` — API สร้าง option id ใหม่ทั้งชุด และ**ค่า Status ของทุก item ในโปรเจกต์หายเป็นค่าว่าง** (เกิดจริง 28 ต.ค. 2026 กับ 147 item · กู้ได้แค่เดาจาก state ของ issue/PR) · การแก้ชื่อ/สี option ก็เช่นกัน
 - **github-issues**: `gh label list --json name` แล้วสร้างเฉพาะที่ขาด `gh label create "<ชื่อ>" --color <hex> --description "<คำอธิบาย>"`
+- **devboard**: ตรวจอย่างเดียว ไม่สร้าง (ระบบและ Ticket เป็นของเจ้าของ · เพิ่มระบบในหน้าเว็บของบอร์ด): (1) เชื่อม MCP ได้: `heartbeat({})` ของ `<mcp>` ผ่าน · ไม่เห็น tool ของ `<mcp>` หรือเรียกแล้วล้ม (server ไม่รัน · token ถูก revoke) → ❌ ให้เจ้าของรัน `devboard start` แล้ว `devboard connect claude-code` (หรือ `opencode`) และเปิด session ใหม่ (2) token เขียนได้: `agent.scope` ที่ `heartbeat` คืนต้องไม่ใช่ `read` (`write-confirm` ใช้ได้) (3) ระบบมีอยู่: `get_project({ code: "<project>" })` ไม่ได้ `not-found` · ได้ `not-found` → `list_projects({})` เสนอรหัสที่มี · `project.links.repo` (`github.com/<owner>/<name>`) ควรตรงกับ `<repo>` ไม่ตรง → ⚠️
 - **notion**: `notion-fetch` data source แล้วเช็กว่า `Status` มี option ครบ 4 ชื่อ และมีช่อง `GitHub Issue` / `Issue #` · ตรวจอย่างเดียว ไม่สร้าง (schema ของบอร์ดเป็นของเจ้าของ) · `view` เช็กด้วย `notion-fetch` ว่าเปิดได้

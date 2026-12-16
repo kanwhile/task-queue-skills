@@ -18,6 +18,12 @@ repo: <owner/name>  (ใช้ตอนเปิด issue ให้การ์�
 repo: <owner/name>
 priority label prefix: P -->
 
+<!-- kind: devboard
+mcp: devboard
+project: <รหัสระบบ เช่น INV-POS>
+repo: <owner/name>
+สถานะใช้ queued / in-progress / in-review / unclear ตรงตัว -->
+
 ## สถานะ
 queued: Ready
 in-progress: In Progress

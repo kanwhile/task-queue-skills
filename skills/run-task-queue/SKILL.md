@@ -1,6 +1,6 @@
 ---
 name: run-task-queue
-description: ตัวคุมคิวงานของ repo ปัจจุบัน อ่านบอร์ดตาม .claude/task-queue.md (Notion / GitHub Project / GitHub Issues) แล้วเปิด Claude session ใน herdr tab ใหม่ให้ทำ 1 การ์ดต่อ 1 session รวมรอบแก้ conflict และแก้ตามรีวิวของ PR ที่ค้าง รับ --dry-run ใช้กับ /loop
+description: ตัวคุมคิวงานของ repo ปัจจุบัน อ่านบอร์ดตาม .claude/task-queue.md (Notion / GitHub Project / GitHub Issues / devboard) แล้วเปิด Claude session ใน herdr tab ใหม่ให้ทำ 1 การ์ดต่อ 1 session รวมรอบแก้ conflict และแก้ตามรีวิวของ PR ที่ค้าง รับ --dry-run ใช้กับ /loop
 ---
 
 # Run task queue
@@ -45,7 +45,7 @@ argument `--dry-run`: ทำข้อ 1–6 แล้วรายงานตา
 6. จดไว้: `<ref>` · เลขของการ์ด · โหมด (ใหม่ / แก้ conflict / แก้รีวิว) · **โมเดล** ตามหัวข้อ `โมเดล` ของ config:
    - ใหม่: อ่านการ์ด (Type · Priority · AC · ชื่อ) แล้วไล่กฎจากบนลงล่าง ข้อแรกที่ตรงชนะ ไม่ตรงเลยใช้ `default` · จดด้วยว่าตรงกฎข้อไหน
    - แก้ conflict: `conflict` ของ config (ไม่มี = `default`)
-   - แก้รีวิว: บรรทัด `โมเดล:` ในหัว `task.md` ของการ์ด (`grep -l "<ref>" <root>/.tasks/*/task.md`) ไม่มีบรรทัดนั้นใช้ `default`
+   - แก้รีวิว: บรรทัด `โมเดล:` ในหัว `task.md` ของการ์ด (`grep -l "<ref>" <root>/.tasks/*/task.md` · devboard ใช้ `grep -lw`) ไม่มีบรรทัดนั้นใช้ `default`
 
 ## รายงาน dry-run
 พิมพ์ตารางแล้วจบ: PR ค้างแต่ละใบกับกลุ่มที่จัด · PR เปิดค้าง n/ขีดจำกัด · คิว 5 ใบแรกพร้อมเหตุที่ข้าม (ถูกบล็อกโดย #n · draft) และโมเดลที่กฎเลือกให้แต่ละใบ · บรรทัดสุดท้าย "รอบนี้จะเปิด tab ให้ `<ref>` โหมด <…> โมเดล <…> (กฎข้อ <…>)" หรือ "รอบนี้ไม่เปิดอะไร เพราะ <ข้อที่หยุด>"
